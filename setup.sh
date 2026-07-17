@@ -37,11 +37,11 @@ else
 fi
 
 log_head() { printf '\n%s==> %s%s\n' "$C_HEAD" "$*" "$C_OFF"; }
-log_run()  { printf '%s  ~ %s%s\n' "$C_RUN" "$*" "$C_OFF"; }
-log_ok()   { printf '%s  + %s%s\n' "$C_OK" "$*" "$C_OFF"; }
+log_run() { printf '%s  ~ %s%s\n' "$C_RUN" "$*" "$C_OFF"; }
+log_ok() { printf '%s  + %s%s\n' "$C_OK" "$*" "$C_OFF"; }
 log_skip() { printf '%s  - %s%s\n' "$C_SKIP" "$*" "$C_OFF"; }
 log_warn() { printf '%s  ! %s%s\n' "$C_WARN" "$*" "$C_OFF"; }
-log_err()  { printf '%s  x %s%s\n' "$C_ERR" "$*" "$C_OFF" >&2; }
+log_err() { printf '%s  x %s%s\n' "$C_ERR" "$*" "$C_OFF" >&2; }
 
 # Request sudo only when a step actually has root-requiring work to do.
 need_sudo() {
@@ -261,8 +261,8 @@ step_macos_defaults() {
   set_default NSGlobalDomain NSAutomaticSpellingCorrectionEnabled bool false
   set_default NSGlobalDomain NSAutomaticCapitalizationEnabled bool false
   set_default NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled bool false
-  set_default com.apple.Accessibility KeyRepeatDelay float 0.2
-  set_default com.apple.Accessibility KeyRepeatInterval float 0.02
+  set_default com.apple.Accessibility KeyRepeatDelay float 0.4
+  set_default com.apple.Accessibility KeyRepeatInterval float 0.03
   clear_text_replacements
 }
 
@@ -320,17 +320,17 @@ main() {
   local requested=() name
   while [ $# -gt 0 ]; do
     case $1 in
-      --upgrade) UPGRADE=1 ;;
-      -h | --help)
-        usage
-        exit 0
-        ;;
-      -*)
-        log_err "unknown option: $1"
-        usage
-        exit 1
-        ;;
-      *) requested+=("$1") ;;
+    --upgrade) UPGRADE=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*)
+      log_err "unknown option: $1"
+      usage
+      exit 1
+      ;;
+    *) requested+=("$1") ;;
     esac
     shift
   done
