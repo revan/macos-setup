@@ -51,21 +51,27 @@ need_sudo() {
   sudo -v
 }
 
-# set_default <domain> <key> <bool|float|int|string> <value>
+# set_default [-currentHost] <domain> <key> <bool|float|int|string> <value>
 # Writes only when the current value differs; sets DEFAULTS_CHANGED=1 on write.
 DEFAULTS_CHANGED=0
 set_default() {
+  local host=""
+  if [ "$1" = "-currentHost" ]; then
+    host="-currentHost"
+    shift
+  fi
   local domain=$1 key=$2 type=$3 value=$4 current want
   want=$value
   if [ "$type" = bool ]; then
     case "$value" in true | TRUE | yes | 1) want=1 ;; *) want=0 ;; esac
   fi
-  current=$(defaults read "$domain" "$key" 2>/dev/null) || current='(unset)'
+  # $host is intentionally unquoted: empty means no extra argument.
+  current=$(defaults $host read "$domain" "$key" 2>/dev/null) || current='(unset)'
   if [ "$current" = "$want" ]; then
     log_skip "$domain $key is $value"
   else
-    log_run "defaults write $domain $key -$type $value (was $current)"
-    defaults write "$domain" "$key" "-$type" "$value"
+    log_run "defaults ${host:+$host }write $domain $key -$type $value (was $current)"
+    defaults $host write "$domain" "$key" "-$type" "$value"
     DEFAULTS_CHANGED=1
   fi
 }
@@ -239,6 +245,8 @@ step_macos_defaults() {
   set_default NSGlobalDomain AppleShowAllExtensions bool true
   set_default com.apple.finder AppleShowAllFiles bool true
   set_default com.apple.finder ShowPathbar bool true
+  set_default com.apple.finder DisableAllAnimations bool true
+  set_default com.apple.finder FXPreferredViewStyle string Nlsv # list view
   if [ "$DEFAULTS_CHANGED" -eq 1 ]; then
     log_run "restarting Finder"
     killall Finder || true
@@ -249,21 +257,42 @@ step_macos_defaults() {
   set_default com.apple.dock autohide bool true
   set_default com.apple.dock autohide-delay float 0.2
   set_default com.apple.dock autohide-time-modifier float 0.4
+  set_default com.apple.dock orientation string left
+  set_default com.apple.dock mineffect string scale
   set_default com.apple.dock mru-spaces bool false
+  set_default com.apple.dock expose-group-apps bool true
+  set_default com.apple.dock wvous-br-corner int 1 # disable bottom-right Quick Note hot corner
+  set_default NSGlobalDomain AppleSpacesSwitchOnActivate bool false
   set_default com.apple.Accessibility ReduceMotionEnabled bool true
   if [ "$DEFAULTS_CHANGED" -eq 1 ]; then
     log_run "restarting Dock"
     killall Dock || true
   fi
 
+  # Window management (takes effect at next login)
+  set_default com.apple.WindowManager EnableStandardClickToShowDesktop bool false
+  set_default com.apple.WindowManager EnableTiledWindowMargins bool false
+
   # Keyboard
   set_default NSGlobalDomain ApplePressAndHoldEnabled bool false
+  set_default NSGlobalDomain InitialKeyRepeat int 25
+  set_default NSGlobalDomain KeyRepeat int 2
   set_default NSGlobalDomain NSAutomaticSpellingCorrectionEnabled bool false
   set_default NSGlobalDomain NSAutomaticCapitalizationEnabled bool false
   set_default NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled bool false
+  set_default NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled bool false
+  set_default NSGlobalDomain NSAutomaticDashSubstitutionEnabled bool false
+  set_default com.apple.HIToolbox AppleFnUsageType int 0 # fn key does nothing
   set_default com.apple.Accessibility KeyRepeatDelay float 0.4
   set_default com.apple.Accessibility KeyRepeatInterval float 0.03
   clear_text_replacements
+
+  # Trackpad
+  set_default NSGlobalDomain com.apple.trackpad.forceClick bool false
+  set_default NSGlobalDomain com.apple.trackpad.scaling float 1
+
+  # Menu bar
+  set_default -currentHost com.apple.controlcenter BatteryShowPercentage bool true
 }
 
 clear_text_replacements() {
